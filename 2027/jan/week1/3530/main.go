@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"math/bits"
 )
 
 func maxProfit(n int, edges [][]int, score []int) int {
@@ -11,7 +12,7 @@ func maxProfit(n int, edges [][]int, score []int) int {
 	}
 
 	full := (1 << n) - 1
-	dp := make([]int, 1<<n)
+	dp := make([]int32, 1<<n)
 	for i := range dp {
 		dp[i] = -1
 	}
@@ -22,19 +23,19 @@ func maxProfit(n int, edges [][]int, score []int) int {
 			continue
 		}
 
-		position := 1
-		for bits := mask; bits > 0; bits &= bits - 1 {
-			position++
-		}
+		position := bits.OnesCount(uint(mask)) + 1
 
-		for node := 0; node < n; node++ {
-			bit := 1 << node
-			if mask&bit != 0 || predecessors[node]&mask != predecessors[node] {
+		available := full ^ mask
+		for available != 0 {
+			bit := available & -available
+			available ^= bit
+			node := bits.TrailingZeros(uint(bit))
+			if predecessors[node]&mask != predecessors[node] {
 				continue
 			}
 
 			next := mask | bit
-			profit := dp[mask] + score[node]*position
+			profit := dp[mask] + int32(score[node]*position)
 			if profit > dp[next] {
 				dp[next] = profit
 			}
